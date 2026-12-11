@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>리차드 공부방</title>
+<meta name="theme-color" content="#c8352c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="공부방">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#fbf7f2;--card:#fff;--ink:#2a2226;--mute:#8a7f84;--line:#efe6e0;--red:#c8352c}
+@media (prefers-color-scheme:dark){:root{--bg:#17141a;--card:#221e25;--ink:#efe8ea;--mute:#a39aa0;--line:#36303a;--red:#e8645a}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+#home{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
+.hd{display:flex;align-items:center;gap:12px;margin:6px 4px 18px}
+.hd img{width:52px;height:52px;border-radius:13px;box-shadow:0 3px 10px rgba(168,38,31,.25)}
+h1{margin:0;font-size:24px;line-height:1.1}
+.hd p{margin:3px 0 0;color:var(--mute);font-size:13px}
+h2{font-size:13px;color:var(--mute);margin:20px 6px 8px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.c{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(60,20,20,.05);transition:transform .12s}
+.c:active{transform:scale(.97)}
+.ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:700;color:#fff;margin-bottom:4px}
+.t{font-weight:700;font-size:15.5px;line-height:1.3}
+.s{font-size:12.5px;color:var(--mute);line-height:1.35}
+.last{font-size:11px;color:var(--red);font-weight:700}
+#view{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+#view.on{display:flex}
+.bar{flex:none;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:var(--card);border-bottom:1px solid var(--line)}
+.bar button{height:34px;border:0;border-radius:17px;padding:0 14px 0 10px;background:var(--red);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.bar span{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+iframe{flex:1;width:100%;border:0;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){.c{transition:none}}
+</style>
+</head>
+<body>
+<div id="home">
+ <div class="hd"><img src="apple-touch-icon.png" alt=""><div><h1>리차드 공부방</h1><p>누르면 바로 열려요 · 위의 ‹ 목록 으로 돌아와요</p></div></div>
+ <div id="list"></div>
+</div>
+<div id="view"><div class="bar"><button id="back" type="button">‹ 목록</button><span id="vt"></span></div><iframe id="fr" title="공부 자료" allow="autoplay; clipboard-write"></iframe></div>
+<script>
+{
+// 자료를 늘리려면 아래 목록에 한 줄만 더하면 돼요: [주소이름, 제목, 설명, 아이콘 글자, 색]
+const G=[
+ ["중국어",[
+  ["voca2500","新HSK 필수 어휘 2500","단어 2,539개 · 듣기 · 가리기","汉","#c8352c"],
+  ["xiaohongmao","빨간 모자 小红帽","동화 문장 · 단어 연습","帽","#e0663a"],
+  ["roadhome01","귀로 归路","드라마 문장 · 단어 1·2편","归","#8a3fb0"],
+  ["hsk300","HSK6 호응 300","짝꿍 표현 · 예문 병음 · 듣기","呼","#b5452a"],
+  ["hanyu-20","구어 관용어 20과","머리말·대화 본문 · 관용어 풀이 · 듣기","惯","#a23b6e"],
+  ["maoyi","무역 중국어 经贸洽谈ABC","13~24과 회화 · 병음·해석 · 단어 · 듣기","贸","#2f6f8f"]]],
+ ["영어",[
+  ["3069","천일문 기본","핵심 짝 문장 · 문법 000–238","E","#1a6fd1"],
+  ["eng-voca2500","영어 보카 2500","능률보카 어원편 Day 1~60 · 듣기 · 가리기","V","#0e8a9e"]]],
+ ["수학",[["8338","수학의 정석 (문제편)","1~15단원","∑","#16825d"]]],
+ ["공인중개사",[["9871","부동산학개론 계산문제","기출 201문제 · 유형별","₩","#b8860b"]]]
+];
+const BASE='https://ifyaa.github.io/';
+const $=id=>document.getElementById(id);
+const all={};G.forEach(([,it])=>it.forEach(x=>all[x[0]]=x));
+let last='';try{last=localStorage.getItem('hub.last')||''}catch(e){}
+$('list').innerHTML=G.map(([g,it])=>`<h2>${g}</h2><div class="grid">${it.map(([k,t,s,i,c])=>`<a class="c" href="#${k}"><span class="ic" style="background:${c}">${i}</span><span class="t">${t}</span><span class="s">${s}</span>${k===last?'<span class="last">● 마지막으로 본 자료</span>':''}</a>`).join('')}</div>`).join('');
+function route(){const k=location.hash.slice(1),x=all[k];
+ if(x){$('vt').textContent=x[1];if($('fr').dataset.k!==k){$('fr').src=BASE+k+'/';$('fr').dataset.k=k}$('view').classList.add('on');document.title=x[1];try{localStorage.setItem('hub.last',k)}catch(e){}}
+ else{$('view').classList.remove('on');document.title='리차드 공부방'}}
+$('back').onclick=()=>{try{$('fr').contentWindow.speechSynthesis.cancel()}catch(e){}location.hash='';route()};
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
